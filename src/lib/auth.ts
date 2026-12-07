@@ -2,6 +2,8 @@
  * Authentication utility functions and types
  */
 
+import { createHmac, timingSafeEqual } from "crypto";
+
 export type AuthResponse = {
   success: boolean;
   message?: string;
@@ -64,4 +66,38 @@ export function validatePassword(password: string): boolean {
  */
 export function getSessionSecret(): string | undefined {
   return process.env.AUTH_SESSION_SECRET;
+}
+
+function sign(payload: string, secret: string): string {
+  return createHmac("sha256", secret).update(payload).digest("base64url");
+}
+
+export function createSessionToken(): string {
+  const secret = getSessionSecret();
+  const issuedAt = Date.now().toString();
+
+  if (secret) {
+    const signature = sign(issuedAt, secret);
+    return `${issuedAt}.${signature}`;
+  }
+
+  throw new Error("AUTH_SESSION_SECRET is not set");
+}
+
+export function verifySessionToken(token: string | undefined): boolean {
+  if (!token) return false;
+  const parts = token.split(".");
+  const [issuedAt, signature] = parts;
+  if (parts.length !== 2) return false;
+
+  const secret = getSessionSecret();
+  if (!secret) throw new Error("AUTH_SESSION_SECRET is not set");
+  const expected = sign(issuedAt, secret);
+  const expectedBuf = Buffer.from(expected);
+  const actualBuf = Buffer.from(signature);
+  if (expectedBuf.length !== actualBuf.length) return false;
+  if (!timingSafeEqual(expectedBuf, actualBuf)) return false;
+
+  const age = Date.now() - Number(issuedAt);
+  return age < AUTH_COOKIE_OPTIONS.maxAge * 1000;
 }
