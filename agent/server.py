@@ -1,4 +1,5 @@
 import os
+import secrets
 from typing import Optional
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Header
@@ -24,7 +25,10 @@ async def health_check():
 async def generate_description(data: DescriptionInput, x_api_key: Optional[str] = Header(None)):
     # Verify API Key
     expected_key = os.getenv("AGENT_API_KEY")
-    if expected_key and x_api_key != expected_key:
+    if not expected_key:
+        raise HTTPException(status_code=500, detail="API key not configured")
+    # Compare bytes: compare_digest raises TypeError on non-ASCII str, and header values can be non-ASCII
+    if not x_api_key or not secrets.compare_digest(x_api_key.encode(), expected_key.encode()):
         raise HTTPException(status_code=401, detail="Unauthorized")
 
     if not data.title.strip():

@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 import {
   validateAuthConfig,
   validatePassword,
-  getSessionSecret,
   AUTH_COOKIE_NAME,
   AUTH_COOKIE_OPTIONS,
   createSessionToken,
@@ -39,7 +38,7 @@ export async function POST(request: Request) {
     const cookieStore = await cookies();
     cookieStore.set(
       AUTH_COOKIE_NAME,
-      createSessionToken()!,
+      createSessionToken(),
       AUTH_COOKIE_OPTIONS,
     );
 

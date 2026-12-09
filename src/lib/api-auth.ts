@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeEqual } from "@/lib/auth";
 
 /**
  * Validates the x-api-key header against the AGENT_API_KEY env var.
@@ -23,7 +24,7 @@ export function validateAgentApiKey(
   }
 
   const apiKey = request.headers.get("x-api-key");
-  if (apiKey !== expectedKey) {
+  if (!apiKey || !safeEqual(apiKey, expectedKey)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 

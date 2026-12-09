@@ -2,7 +2,7 @@
  * Authentication utility functions and types
  */
 
-import { createHmac, timingSafeEqual } from "crypto";
+import { createHash, createHmac, timingSafeEqual } from "crypto";
 
 export type AuthResponse = {
   success: boolean;
@@ -58,7 +58,13 @@ export function validatePassword(password: string): boolean {
     return false;
   }
 
-  return password === process.env.AUTH_PASSWORD;
+  return safeEqual(password, process.env.AUTH_PASSWORD);
+}
+
+// Hashing first makes both buffers 32 bytes, so timingSafeEqual can't throw and length isn't leaked
+export function safeEqual(a: string, b: string): boolean {
+  const hash = (s: string) => createHash("sha256").update(s).digest();
+  return timingSafeEqual(hash(a), hash(b));
 }
 
 /**
@@ -92,11 +98,7 @@ export function verifySessionToken(token: string | undefined): boolean {
 
   const secret = getSessionSecret();
   if (!secret) throw new Error("AUTH_SESSION_SECRET is not set");
-  const expected = sign(issuedAt, secret);
-  const expectedBuf = Buffer.from(expected);
-  const actualBuf = Buffer.from(signature);
-  if (expectedBuf.length !== actualBuf.length) return false;
-  if (!timingSafeEqual(expectedBuf, actualBuf)) return false;
+  if (!safeEqual(sign(issuedAt, secret), signature)) return false;
 
   const age = Date.now() - Number(issuedAt);
   return age < AUTH_COOKIE_OPTIONS.maxAge * 1000;
