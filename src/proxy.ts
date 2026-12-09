@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { verifySessionToken } from "@/lib/auth";
 
 export function proxy(request: NextRequest) {
   // Get the pathname from the request
@@ -9,8 +10,7 @@ export function proxy(request: NextRequest) {
   if (
     pathname === "/login" ||
     pathname.startsWith("/api/auth") ||
-    pathname.startsWith("/api/agent") ||
-    pathname.startsWith("/api/webhooks")
+    pathname.startsWith("/api/agent")
   ) {
     return NextResponse.next();
   }
@@ -19,10 +19,7 @@ export function proxy(request: NextRequest) {
   const authCookie = request.cookies.get("auth-session");
 
   // If no auth cookie or invalid value, redirect to login
-  if (
-    !authCookie?.value ||
-    authCookie.value !== process.env.AUTH_SESSION_SECRET
-  ) {
+  if (!verifySessionToken(authCookie?.value)) {
     const loginUrl = new URL("/login", request.url);
     // Add the attempted URL as a query param to redirect back after login
     loginUrl.searchParams.set("from", pathname);

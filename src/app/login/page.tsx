@@ -4,13 +4,25 @@ import { useState, FormEvent, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { btnPrimary, fieldInput } from "@/lib/ui";
 
+// Only follow same-origin paths, so ?from= can't send you to another site after login
+function safeRedirectPath(from: string | null, origin: string): string {
+  if (!from) return "/";
+  try {
+    const url = new URL(from, origin);
+    if (url.origin !== origin) return "/";
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return "/";
+  }
+}
+
 function LoginForm() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const from = searchParams.get("from") || "/";
+  const from = searchParams.get("from");
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -26,11 +38,17 @@ function LoginForm() {
         body: JSON.stringify({ password }),
       });
 
+      // The firewall's 429 body isn't our JSON, so handle it before parsing
+      if (response.status === 429) {
+        setError("Too many attempts. Try again in a few minutes.");
+        return;
+      }
+
       const data = await response.json();
 
       if (response.ok) {
         // Successful login, redirect to the page they came from or home
-        router.push(from);
+        router.push(safeRedirectPath(from, window.location.origin));
         router.refresh(); // Refresh to update auth state
       } else {
         setError(data.error || "Invalid password");
