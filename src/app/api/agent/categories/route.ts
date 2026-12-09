@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { createCategory } from "@/lib/actions";
+import { createCategory } from "@/lib/data";
 import { validateAgentApiKey } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-response";
 
