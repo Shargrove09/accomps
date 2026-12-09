@@ -1,8 +1,11 @@
+import { APP_TZ } from "@/lib/analytics-period";
+
 export function formatDate(date: Date) {
   return new Intl.DateTimeFormat("en-US", {
     year: "numeric",
     month: "long",
     day: "numeric",
+    timeZone: APP_TZ,
   }).format(date);
 }
 
@@ -10,6 +13,7 @@ export function formatDateShort(date: Date) {
   return new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
+    timeZone: APP_TZ,
   }).format(date);
 }
 

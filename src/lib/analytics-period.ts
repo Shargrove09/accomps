@@ -77,6 +77,29 @@ export const keyToInstant = (key: string): Date => {
   return new Date(new TZDate(y, m - 1, d, 0, APP_TZ).getTime());
 };
 
+const NAIVE_DATETIME_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,6}))?)?$/;
+
+/**
+ * Parse an API date param without depending on the server's own timezone (UTC on Vercel):
+ * YYYY-MM-DD is a whole APP_TZ day (its first instant, or its last for "end"),
+ * a datetime without an offset is APP_TZ wall time, and anything else must carry its own offset.
+ */
+export function parseApiDate(input: string, edge: "start" | "end" = "start"): Date | null {
+  if (KEY_RE.test(input)) {
+    return edge === "start"
+      ? keyToInstant(input)
+      : new Date(keyToInstant(addDaysKey(input, 1)).getTime() - 1);
+  }
+  const m = NAIVE_DATETIME_RE.exec(input);
+  if (m) {
+    const [y, mo, d, h, mi, s = "0", frac = "0"] = m.slice(1);
+    const ms = Number(frac.padEnd(3, "0").slice(0, 3));
+    return new Date(new TZDate(+y, +mo - 1, +d, +h, +mi, +s, ms, APP_TZ).getTime());
+  }
+  const date = new Date(input);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function bucketKey(dayKey: string, bucket: Bucket): string {
   if (bucket === "day") return dayKey;
   if (bucket === "week") return addDaysKey(dayKey, -dowOfKey(dayKey));

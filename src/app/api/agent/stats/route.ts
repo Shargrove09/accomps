@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAccomplishmentStats } from "@/lib/data";
 import { validateAgentApiKey } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-response";
+import { parseApiDate, todayLocal } from "@/lib/analytics-period";
 
 // Mark this route as dynamic to prevent static evaluation during build
 export const dynamic = "force-dynamic";
@@ -16,8 +17,7 @@ function timeframeToStart(timeframe: string | null): Date | undefined {
   const start = new Date();
   switch (timeframe.toLowerCase()) {
     case "today":
-      start.setHours(0, 0, 0, 0);
-      return start;
+      return new Date(todayLocal().getTime());
     case "week":
       start.setDate(start.getDate() - 7);
       return start;
@@ -44,9 +44,15 @@ export async function GET(request: Request) {
 
     // Explicit start/end date wins; otherwise fall back to a timeframe preset.
     const startDate = startParam
-      ? new Date(startParam)
+      ? parseApiDate(startParam)
       : timeframeToStart(timeframe);
-    const endDate = endParam ? new Date(endParam) : undefined;
+    const endDate = endParam ? parseApiDate(endParam, "end") : undefined;
+    if (startDate === null || endDate === null) {
+      return jsonError(
+        "startDate/endDate must be YYYY-MM-DD or an ISO datetime",
+        400,
+      );
+    }
 
     const stats = await getAccomplishmentStats({ startDate, endDate });
 

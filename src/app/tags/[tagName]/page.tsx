@@ -2,6 +2,7 @@ import { getAccomplishmentsByTag } from "@/lib/actions";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ColorDot } from "@/components/color-dot";
+import { APP_TZ } from "@/lib/analytics-period";
 
 // Mark this page as dynamic to prevent static evaluation during build
 export const dynamic = "force-dynamic";
@@ -69,7 +70,11 @@ export default async function TagPage({
               <p className="text-kimberly mb-3">{accomplishment.description}</p>
             )}
             <div className="flex items-center gap-4 text-sm text-kimberly">
-              <span>{new Date(accomplishment.date).toLocaleDateString()}</span>
+              <span>
+                {new Date(accomplishment.date).toLocaleDateString("en-US", {
+                  timeZone: APP_TZ,
+                })}
+              </span>
               {accomplishment.category && (
                 <span className="inline-flex items-center gap-1.5">
                   <ColorDot color={accomplishment.category.color} />
