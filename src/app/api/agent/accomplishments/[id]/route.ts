@@ -3,7 +3,7 @@ import {
   getAccomplishment,
   updateAccomplishment,
   deleteAccomplishment,
-} from "@/lib/actions";
+} from "@/lib/data";
 import { validateAgentApiKey } from "@/lib/api-auth";
 import { resolveEntryDate } from "@/lib/analytics-period";
 import {

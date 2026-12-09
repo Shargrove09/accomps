@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getAccomplishmentStats } from "@/lib/actions";
+import { getAccomplishmentStats } from "@/lib/data";
 import { validateAgentApiKey } from "@/lib/api-auth";
 import { jsonError } from "@/lib/api-response";
 

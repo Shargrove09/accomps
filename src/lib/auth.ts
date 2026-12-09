@@ -34,6 +34,10 @@ export const AUTH_COOKIE_OPTIONS: CookieOptions = {
  */
 export const AUTH_COOKIE_NAME = "auth-session";
 
+const JWT_HEADER = encodePart({ alg: "HS256", typ: "JWT" });
+
+type SessionClaims = { sub: string; iat: number; exp: number };
+
 /**
  * Validates that required environment variables are set
  */
@@ -80,26 +84,41 @@ function sign(payload: string, secret: string): string {
 
 export function createSessionToken(): string {
   const secret = getSessionSecret();
-  const issuedAt = Date.now().toString();
 
-  if (secret) {
-    const signature = sign(issuedAt, secret);
-    return `${issuedAt}.${signature}`;
-  }
+  if (!secret) throw new Error("AUTH_SESSION_SECRET is not set");
+  const iat = Math.floor(Date.now() / 1000); //issued-at
+  const claims: SessionClaims = {
+    sub: "owner",
+    iat,
+    exp: iat + AUTH_COOKIE_OPTIONS.maxAge,
+  };
 
-  throw new Error("AUTH_SESSION_SECRET is not set");
+  const signingInput = `${JWT_HEADER}.${encodePart(claims)}`;
+
+  return `${signingInput}.${sign(signingInput, secret)}`;
 }
 
 export function verifySessionToken(token: string | undefined): boolean {
   if (!token) return false;
   const parts = token.split(".");
-  const [issuedAt, signature] = parts;
-  if (parts.length !== 2) return false;
+  const [header, payload, signature] = parts;
+
+  if (header !== JWT_HEADER) return false;
+
+  if (parts.length !== 3) return false;
 
   const secret = getSessionSecret();
-  if (!secret) throw new Error("AUTH_SESSION_SECRET is not set");
-  if (!safeEqual(sign(issuedAt, secret), signature)) return false;
+  if (!secret) return false;
+  if (!safeEqual(sign(`${header}.${payload}`, secret), signature)) return false;
 
-  const age = Date.now() - Number(issuedAt);
-  return age < AUTH_COOKIE_OPTIONS.maxAge * 1000;
+  try {
+    const res = JSON.parse(Buffer.from(payload, "base64url").toString());
+    return typeof res.exp === "number" && Date.now() / 1000 < res.exp;
+  } catch {
+    return false;
+  }
+}
+
+function encodePart(obj: object): string {
+  return Buffer.from(JSON.stringify(obj)).toString("base64url");
 }

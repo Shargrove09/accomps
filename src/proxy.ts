@@ -6,6 +6,11 @@ export function proxy(request: NextRequest) {
   // Get the pathname from the request
   const { pathname } = request.nextUrl;
 
+  // Server action calls are checked by requireSession() in actions.ts; a redirect from here breaks them on the client
+  if (request.method === "POST" && request.headers.has("next-action")) {
+    return NextResponse.next();
+  }
+
   // Skip authentication check for login page and public API routes
   if (
     pathname === "/login" ||

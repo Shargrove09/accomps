@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { addAccomplishment } from "@/lib/actions";
+import { addAccomplishment } from "@/lib/data";
 import { db } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { validateAgentApiKey } from "@/lib/api-auth";
