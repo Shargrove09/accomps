@@ -1,6 +1,7 @@
 import os
 import requests
 import string
+from zoneinfo import ZoneInfo
 from langchain.tools import tool
 from tool_helpers import (
     fetch_all_tags,
@@ -11,6 +12,9 @@ from tool_helpers import (
     dropped_tags_note,
     unknown_category_message,
 )
+
+# The user's calendar: "today" and displayed times must not follow this machine's clock (often UTC)
+APP_TZ = ZoneInfo(os.getenv("ACCOMPS_TZ", "America/New_York"))
 
 
 def _category_error(response) -> str | None:
@@ -210,7 +214,7 @@ def list_accomplishments(pageSize: int = 5, page: int = 1) -> str:
         for idx, acc in enumerate(accomplishments, 1):
             # Parse and format the date
             try:
-                date_obj = datetime.fromisoformat(acc['date'].replace('Z', '+00:00'))
+                date_obj = datetime.fromisoformat(acc['date'].replace('Z', '+00:00')).astimezone(APP_TZ)
                 formatted_date = date_obj.strftime('%B %d, %Y at %I:%M %p')
             except:
                 formatted_date = acc['date']
@@ -258,6 +262,11 @@ def list_accomplishments(pageSize: int = 5, page: int = 1) -> str:
     except Exception as e:
         return f"Unexpected error occurred while listing accomplishments: {e}"
 
+def _in_app_tz(dt):
+    """Treat a datetime without an offset as APP_TZ wall time."""
+    return dt.replace(tzinfo=APP_TZ) if dt.tzinfo is None else dt
+
+
 @tool
 def list_accomplishments_by_date(start_date: str = "", end_date: str = "", timeframe: str = "") -> str:
     """Lists accomplishments filtered by date range or common timeframes.
@@ -301,7 +310,7 @@ def list_accomplishments_by_date(start_date: str = "", end_date: str = "", timef
     
     # Calculate date range based on timeframe or explicit dates
     try:
-        now = datetime.now()
+        now = datetime.now(APP_TZ)
         
         if timeframe:
             timeframe = timeframe.lower()
@@ -330,8 +339,11 @@ def list_accomplishments_by_date(start_date: str = "", end_date: str = "", timef
             else:
                 return f"Error: Invalid timeframe '{timeframe}'. Valid options: today, yesterday, week, month, year"
         elif start_date:
-            start_dt = datetime.fromisoformat(start_date)
-            end_dt = datetime.fromisoformat(end_date) if end_date else now
+            start_dt = _in_app_tz(datetime.fromisoformat(start_date))
+            end_dt = _in_app_tz(datetime.fromisoformat(end_date)) if end_date else now
+            if end_date and len(end_date) == 10:
+                # A bare YYYY-MM-DD end date means through the end of that day
+                end_dt += timedelta(days=1, microseconds=-1)
             period_label = f"from {start_date} to {end_dt.strftime('%Y-%m-%d')}"
         else:
             return "Error: Must specify either 'timeframe' or 'start_date'. Use timeframe='today', 'week', 'month', 'year', or provide start_date in YYYY-MM-DD format."
@@ -369,7 +381,7 @@ def list_accomplishments_by_date(start_date: str = "", end_date: str = "", timef
         for idx, acc in enumerate(accomplishments, 1):
             # Parse and format the date
             try:
-                date_obj = datetime.fromisoformat(acc['date'].replace('Z', '+00:00'))
+                date_obj = datetime.fromisoformat(acc['date'].replace('Z', '+00:00')).astimezone(APP_TZ)
                 formatted_date = date_obj.strftime('%B %d, %Y at %I:%M %p')
             except:
                 formatted_date = acc['date']
@@ -479,7 +491,7 @@ def search_accomplishments(query: str = "", start_date: str = "", end_date: str 
 
         for idx, acc in enumerate(accomplishments, 1):
             try:
-                date_obj = datetime.fromisoformat(acc['date'].replace('Z', '+00:00'))
+                date_obj = datetime.fromisoformat(acc['date'].replace('Z', '+00:00')).astimezone(APP_TZ)
                 formatted_date = date_obj.strftime('%B %d, %Y at %I:%M %p')
             except:
                 formatted_date = acc['date']

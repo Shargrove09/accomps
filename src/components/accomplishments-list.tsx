@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { formatDate } from "@/lib/helpers";
+import { APP_TZ } from "@/lib/analytics-period";
 import { Calendar, Edit2, Trash2 } from "lucide-react";
 import { ColorDot } from "@/components/color-dot";
 import { chipSurface } from "@/lib/ui";
@@ -134,7 +135,7 @@ export function AccomplishmentsList({
                           className="text-xs text-ink-muted/70 italic"
                           title={`Last edited ${new Date(
                             accomplishment.updatedAt,
-                          ).toLocaleString()}`}
+                          ).toLocaleString("en-US", { timeZone: APP_TZ })}`}
                         >
                           · edited
                         </span>

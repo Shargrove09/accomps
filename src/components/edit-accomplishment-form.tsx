@@ -10,6 +10,7 @@ import type {
   TagOption,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { APP_TZ } from "@/lib/analytics-period";
 import { ColorDot } from "@/components/color-dot";
 import { Select } from "@/components/select";
 import {
@@ -331,8 +332,14 @@ export function EditAccomplishmentForm({
           </div>
 
           <p className="text-xs text-kimberly">
-            Created {new Date(accomplishment.createdAt).toLocaleString()} · Last
-            edited {new Date(accomplishment.updatedAt).toLocaleString()}
+            Created{" "}
+            {new Date(accomplishment.createdAt).toLocaleString("en-US", {
+              timeZone: APP_TZ,
+            })}{" "}
+            · Last edited{" "}
+            {new Date(accomplishment.updatedAt).toLocaleString("en-US", {
+              timeZone: APP_TZ,
+            })}
           </p>
 
           <div className="flex gap-3 pt-4">

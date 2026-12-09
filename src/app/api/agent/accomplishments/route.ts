@@ -9,6 +9,7 @@ import {
   UNKNOWN_CATEGORY,
 } from "@/lib/api-response";
 import { parsePagination } from "@/lib/pagination";
+import { parseApiDate } from "@/lib/analytics-period";
 
 // Mark this route as dynamic to prevent static evaluation during build
 export const dynamic = "force-dynamic";
@@ -79,13 +80,15 @@ export async function GET(request: Request) {
     // Build the where clause for date + title + tag/category filtering.
     const whereClause: Prisma.AccomplishmentWhereInput = {};
     if (startDate || endDate) {
-      whereClause.date = {};
-      if (startDate) {
-        whereClause.date.gte = new Date(startDate);
+      const gte = startDate ? parseApiDate(startDate) : undefined;
+      const lte = endDate ? parseApiDate(endDate, "end") : undefined;
+      if (gte === null || lte === null) {
+        return jsonError(
+          "startDate/endDate must be YYYY-MM-DD or an ISO datetime",
+          400,
+        );
       }
-      if (endDate) {
-        whereClause.date.lte = new Date(endDate);
-      }
+      whereClause.date = { gte, lte };
     }
     if (search && search.trim()) {
       whereClause.title = { contains: search.trim(), mode: "insensitive" };
